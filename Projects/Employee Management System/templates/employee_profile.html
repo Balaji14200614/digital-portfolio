@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ employee.name }}{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb-nav" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('employees.list_employees') }}">Employees</a></li>
+    <li class="breadcrumb-item active">{{ employee.name }}</li>
+  </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="panel profile-panel">
+  <div class="profile-header">
+    <div class="profile-avatar" style="background:{{ employee.department_name|dept_color }}1a; color:{{ employee.department_name|dept_color }}">
+      {{ employee.name[:1]|upper }}
+    </div>
+    <div>
+      <h1>{{ employee.name }}</h1>
+      <span class="badge-dept" style="background:{{ employee.department_name|dept_color }}1a; color:{{ employee.department_name|dept_color }}">
+        {{ employee.department_name }}
+      </span>
+    </div>
+    <div class="profile-actions">
+      <a href="{{ url_for('employees.edit_employee', employee_id=employee.id) }}" class="btn btn-outline-dark">
+        <i class="bi bi-pencil"></i> Edit
+      </a>
+    </div>
+  </div>
+
+  <div class="profile-grid">
+    <div class="profile-field">
+      <span class="profile-label"><i class="bi bi-envelope"></i> Email</span>
+      <span class="profile-value">{{ employee.email }}</span>
+    </div>
+    <div class="profile-field">
+      <span class="profile-label"><i class="bi bi-telephone"></i> Phone</span>
+      <span class="profile-value mono-cell">{{ employee.phone }}</span>
+    </div>
+    <div class="profile-field">
+      <span class="profile-label"><i class="bi bi-cash-stack"></i> Salary</span>
+      <span class="profile-value mono-cell">&#8377;{{ "{:,.2f}".format(employee.salary) }}</span>
+    </div>
+    <div class="profile-field">
+      <span class="profile-label"><i class="bi bi-calendar-event"></i> Joining Date</span>
+      <span class="profile-value mono-cell">{{ employee.joining_date.strftime('%d %b %Y') }}</span>
+    </div>
+    <div class="profile-field">
+      <span class="profile-label"><i class="bi bi-hash"></i> Employee ID</span>
+      <span class="profile-value mono-cell">#{{ '%04d'|format(employee.id) }}</span>
+    </div>
+    <div class="profile-field">
+      <span class="profile-label"><i class="bi bi-clock-history"></i> Last Updated</span>
+      <span class="profile-value mono-cell">{{ employee.updated_at.strftime('%d %b %Y, %H:%M') }}</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

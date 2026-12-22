@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Departments{% endblock %}
+{% block breadcrumb_current %}Departments{% endblock %}
+
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <h1>Departments</h1>
+    <p class="text-muted">{{ departments|length }} department{{ 's' if departments|length != 1 else '' }}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="{{ url_for('departments.add_department') }}" class="btn btn-primary">
+      <i class="bi bi-plus-lg"></i> Add Department
+    </a>
+  </div>
+</div>
+
+<div class="dept-grid">
+  {% for dept in departments %}
+  <div class="panel dept-card">
+    <div class="dept-card-top">
+      <span class="dept-swatch" style="background:{{ dept.department_name|dept_color }}"></span>
+      <div class="row-actions">
+        <a href="{{ url_for('departments.edit_department', department_id=dept.id) }}" class="btn btn-sm btn-icon" title="Edit">
+          <i class="bi bi-pencil"></i>
+        </a>
+        <button type="button" class="btn btn-sm btn-icon btn-icon-danger" title="Delete"
+          data-bs-toggle="modal" data-bs-target="#deleteDeptModal{{ dept.id }}">
+          <i class="bi bi-trash"></i>
+        </button>
+      </div>
+    </div>
+    <h3 class="dept-name">{{ dept.department_name }}</h3>
+    <div class="dept-count">
+      <i class="bi bi-people-fill"></i> {{ dept.employee_count }} employee{{ 's' if dept.employee_count != 1 else '' }}
+    </div>
+  </div>
+
+  <div class="modal fade" id="deleteDeptModal{{ dept.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Delete Department</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          Are you sure you want to remove <strong>{{ dept.department_name }}</strong>?
+          {% if dept.employee_count > 0 %}
+          <div class="alert alert-warning mt-3 mb-0">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            This department still has {{ dept.employee_count }} employee(s) assigned. Reassign them first.
+          </div>
+          {% endif %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <form method="POST" action="{{ url_for('departments.delete_department', department_id=dept.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger" {{ 'disabled' if dept.employee_count > 0 }}>Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="panel empty-hint text-center py-5">
+    No departments yet. <a href="{{ url_for('departments.add_department') }}">Create the first one</a>.
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

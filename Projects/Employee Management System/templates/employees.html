@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Employees{% endblock %}
+{% block breadcrumb_current %}Employees{% endblock %}
+
+{% block content %}
+<div class="page-header page-header-row">
+  <div>
+    <h1>Employees</h1>
+    <p class="text-muted">{{ pagination.total }} total record{{ 's' if pagination.total != 1 else '' }}</p>
+  </div>
+  <div class="page-header-actions">
+    <a href="{{ url_for('employees.export_csv', **request.args) }}" class="btn btn-outline-dark">
+      <i class="bi bi-download"></i> Export CSV
+    </a>
+    <a href="{{ url_for('employees.add_employee') }}" class="btn btn-primary">
+      <i class="bi bi-plus-lg"></i> Add Employee
+    </a>
+  </div>
+</div>
+
+<div class="panel">
+  <form method="GET" class="search-bar">
+    <div class="search-input">
+      <i class="bi bi-search"></i>
+      <input type="text" name="q" value="{{ current_q }}" placeholder="Search by name or email&hellip;">
+    </div>
+    <select name="department" class="form-select search-select">
+      <option value="">All Departments</option>
+      {% for dept in departments %}
+      <option value="{{ dept.id }}" {{ 'selected' if current_dept|string == dept.id|string }}>{{ dept.department_name }}</option>
+      {% endfor %}
+    </select>
+    <input type="hidden" name="sort" value="{{ current_sort }}">
+    <input type="hidden" name="dir" value="{{ current_dir }}">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+    {% if current_q or current_dept %}
+    <a href="{{ url_for('employees.list_employees') }}" class="btn btn-light">Clear</a>
+    {% endif %}
+  </form>
+
+  <div class="table-responsive">
+    <table class="table ems-table align-middle">
+      <thead>
+        <tr>
+          {% macro sort_link(col, label) %}
+            {% set next_dir = 'desc' if current_sort == col and current_dir == 'asc' else 'asc' %}
+            <a class="sort-link" href="{{ url_for('employees.list_employees', q=current_q, department=current_dept, sort=col, dir=next_dir) }}">
+              {{ label }}
+              {% if current_sort == col %}
+                <i class="bi bi-caret-{{ 'up' if current_dir == 'asc' else 'down' }}-fill"></i>
+              {% endif %}
+            </a>
+          {% endmacro %}
+          <th>{{ sort_link('name', 'Name') }}</th>
+          <th>{{ sort_link('email', 'Email') }}</th>
+          <th>Phone</th>
+          <th>{{ sort_link('department', 'Department') }}</th>
+          <th>{{ sort_link('salary', 'Salary') }}</th>
+          <th>{{ sort_link('joining_date', 'Joining Date') }}</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for emp in employees %}
+        <tr>
+          <td>
+            <a href="{{ url_for('employees.profile', employee_id=emp.id) }}" class="employee-name-link">
+              <span class="avatar-dot" style="background:{{ emp.department_name|dept_color }}"></span>
+              {{ emp.name }}
+            </a>
+          </td>
+          <td class="text-muted">{{ emp.email }}</td>
+          <td class="mono-cell">{{ emp.phone }}</td>
+          <td><span class="badge-dept" style="background:{{ emp.department_name|dept_color }}1a; color:{{ emp.department_name|dept_color }}">{{ emp.department_name }}</span></td>
+          <td class="mono-cell">&#8377;{{ "{:,.2f}".format(emp.salary) }}</td>
+          <td class="mono-cell">{{ emp.joining_date.strftime('%d %b %Y') }}</td>
+          <td class="text-end">
+            <div class="row-actions">
+              <a href="{{ url_for('employees.edit_employee', employee_id=emp.id) }}" class="btn btn-sm btn-icon" title="Edit">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <button type="button" class="btn btn-sm btn-icon btn-icon-danger" title="Delete"
+                data-bs-toggle="modal" data-bs-target="#deleteModal{{ emp.id }}">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        <div class="modal fade" id="deleteModal{{ emp.id }}" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title">Delete Employee</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body">
+                Are you sure you want to remove <strong>{{ emp.name }}</strong>? This can't be undone.
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" action="{{ url_for('employees.delete_employee', employee_id=emp.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <tr>
+          <td colspan="7" class="empty-hint text-center py-5">
+            No employees match your filters.
+            <a href="{{ url_for('employees.list_employees') }}">Reset filters</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.pages > 1 %}
+  <nav aria-label="Employee pagination" class="ems-pagination">
+    <ul class="pagination">
+      <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+        <a class="page-link" href="{{ url_for('employees.list_employees', page=pagination.prev_num, q=current_q, department=current_dept, sort=current_sort, dir=current_dir) }}">&laquo;</a>
+      </li>
+      {% for p in pagination.iter_pages() %}
+        {% if p %}
+          <li class="page-item {{ 'active' if p == pagination.page }}">
+            <a class="page-link" href="{{ url_for('employees.list_employees', page=p, q=current_q, department=current_dept, sort=current_sort, dir=current_dir) }}">{{ p }}</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+        {% endif %}
+      {% endfor %}
+      <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+        <a class="page-link" href="{{ url_for('employees.list_employees', page=pagination.next_num, q=current_q, department=current_dept, sort=current_sort, dir=current_dir) }}">&raquo;</a>
+      </li>
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

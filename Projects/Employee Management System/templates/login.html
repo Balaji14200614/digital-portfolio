@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Log In{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <div class="auth-panel">
+    <div class="auth-side">
+      <span class="brand-mark"><i class="bi bi-hexagon-fill"></i></span>
+      <h1>EMS <span>workforce</span></h1>
+      <p>One place to track every employee, department and joining date &mdash; without the spreadsheet chaos.</p>
+      <ul class="auth-points">
+        <li><i class="bi bi-check2"></i> Centralized employee records</li>
+        <li><i class="bi bi-check2"></i> Live department analytics</li>
+        <li><i class="bi bi-check2"></i> One-click CSV exports</li>
+      </ul>
+    </div>
+
+    <div class="auth-form-side">
+      <h2>Welcome back</h2>
+      <p class="auth-sub">Log in with your admin credentials to continue.</p>
+
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="form-floating mb-3">
+          {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), placeholder="Username", autofocus=true) }}
+          <label for="username">Username</label>
+          {% for error in form.username.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-floating mb-3">
+          {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Password") }}
+          <label for="password">Password</label>
+          {% for error in form.password.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        </div>
+
+        {{ form.submit(class="btn btn-primary w-100 btn-lg") }}
+      </form>
+
+      <p class="auth-hint"><i class="bi bi-info-circle"></i> Default login: <code>admin</code> / <code>admin123</code></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block breadcrumb_current %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Overview</h1>
+  <p class="text-muted">Where your workforce stands today.</p>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-primary"><i class="bi bi-people-fill"></i></div>
+    <div>
+      <div class="stat-value">{{ total_employees }}</div>
+      <div class="stat-label">Total Employees</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-teal"><i class="bi bi-diagram-3-fill"></i></div>
+    <div>
+      <div class="stat-value">{{ total_departments }}</div>
+      <div class="stat-label">Total Departments</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-amber"><i class="bi bi-person-plus-fill"></i></div>
+    <div>
+      <div class="stat-value">{{ recent_employees|length }}</div>
+      <div class="stat-label">Recently Added</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-rose"><i class="bi bi-calendar-event-fill"></i></div>
+    <div>
+      <div class="stat-value">{{ current_year }}</div>
+      <div class="stat-label">Reporting Year</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-7">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Employees by Department</h2>
+      </div>
+      <canvas id="deptBarChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Department Split</h2>
+      </div>
+      <canvas id="deptPieChart" height="220"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-7">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Monthly Joining Report &middot; {{ current_year }}</h2>
+      </div>
+      <canvas id="monthlyChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Recently Added</h2>
+        <a href="{{ url_for('employees.list_employees') }}" class="panel-link">View all</a>
+      </div>
+      {% if recent_employees %}
+      <ul class="recent-list">
+        {% for emp in recent_employees %}
+        <li>
+          <a href="{{ url_for('employees.profile', employee_id=emp.id) }}" class="recent-item">
+            <span class="avatar-dot" style="background:{{ emp.department_name|dept_color }}"></span>
+            <span class="recent-name">{{ emp.name }}</span>
+            <span class="badge-dept" style="background:{{ emp.department_name|dept_color }}1a; color:{{ emp.department_name|dept_color }}">{{ emp.department_name }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty-hint">No employees yet. <a href="{{ url_for('employees.add_employee') }}">Add your first one</a>.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const deptLabels = {{ chart_labels|tojson }};
+  const deptValues = {{ chart_values|tojson }};
+  const monthLabels = {{ month_labels|tojson }};
+  const monthlyValues = {{ monthly_values|tojson }};
+  const palette = ["#3A4CA6", "#14B8A6", "#F59E0B", "#E11D48", "#6366F1", "#0EA5E9", "#8B5CF6"];
+
+  new Chart(document.getElementById('deptBarChart'), {
+    type: 'bar',
+    data: {
+      labels: deptLabels,
+      datasets: [{
+        label: 'Employees',
+        data: deptValues,
+        backgroundColor: deptLabels.map((_, i) => palette[i % palette.length]),
+        borderRadius: 8,
+        maxBarThickness: 42,
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+
+  new Chart(document.getElementById('deptPieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: deptLabels,
+      datasets: [{
+        data: deptValues,
+        backgroundColor: deptLabels.map((_, i) => palette[i % palette.length]),
+        borderWidth: 0,
+      }]
+    },
+    options: {
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 14 } } }
+    }
+  });
+
+  new Chart(document.getElementById('monthlyChart'), {
+    type: 'line',
+    data: {
+      labels: monthLabels,
+      datasets: [{
+        label: 'Joinings',
+        data: monthlyValues,
+        borderColor: '#14B8A6',
+        backgroundColor: 'rgba(20,184,166,0.12)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 3,
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+</script>
+{% endblock %}
