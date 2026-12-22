@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}New resume - ResumeBuilder{% endblock %}
+{% block content %}
+<main class="container py-4 py-lg-5" style="max-width:980px">
+  <a class="small text-decoration-none" href="{{ url_for('main.dashboard') }}"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
+  <h1 class="h3 fw-bold mt-2">Create a new resume</h1>
+  <p class="text-muted">Name your resume and pick a starting template. You can change the template at any time.</p>
+  <form method="post" novalidate data-loading="Creating resume&hellip;">
+    {{ form.hidden_tag() }}
+    <div class="card mb-4"><div class="card-body">
+      <label class="form-label fw-semibold" for="title">Resume title</label>
+      {{ form.title(class="form-control form-control-lg" ~ (" is-invalid" if form.title.errors else ""), placeholder="e.g. Backend Developer - 2026", maxlength=150, autofocus=true) }}
+      {% for e in form.title.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      <div class="form-text">Only you see this title. It is not printed on the resume.</div>
+      <div class="form-check mt-3">{{ form.use_sample(class="form-check-input") }} {{ form.use_sample.label(class="form-check-label") }}
+        <div class="form-text">Pre-fills the editor with fictional example content so you can see how each section looks.</div></div>
+    </div></div>
+    <h2 class="h6 fw-semibold mb-3">Choose a template</h2>
+    <div class="row g-3 mb-4">
+      {% for key, t in templates.items() %}
+      <div class="col-6 col-lg-4">
+        <input class="btn-check" type="radio" name="template" id="tpl-{{ key }}" value="{{ key }}" {{ 'checked' if form.template.data == key }}>
+        <label class="template-option card h-100" for="tpl-{{ key }}">
+          <div class="card-body text-center"><i class="bi {{ t.icon }} fs-1 text-primary"></i>
+            <div class="fw-semibold mt-2">{{ t.name }}</div><div class="small text-muted">{{ t.description }}</div></div>
+        </label>
+      </div>
+      {% endfor %}
+    </div>
+    {% for e in form.template.errors %}<div class="text-danger small mb-2">{{ e }}</div>{% endfor %}
+    <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-check2-circle me-1"></i>Create and start editing</button>
+  </form>
+</main>
+{% endblock %}

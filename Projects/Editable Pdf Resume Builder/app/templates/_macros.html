@@ -1,0 +1,14 @@
+{% macro action_forms(resume, next_url) %}
+<form method="post" action="{{ url_for('resumes.duplicate', resume_id=resume.id) }}" class="d-inline" data-loading="Duplicating&hellip;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ next_url }}">
+  <button class="dropdown-item" type="submit"><i class="bi bi-copy me-2"></i>Duplicate</button>
+</form>
+{% endmacro %}
+
+{% macro delete_form(resume, next_url, cls="dropdown-item text-danger") %}
+<form method="post" action="{{ url_for('resumes.delete', resume_id=resume.id) }}" class="d-inline"
+      data-confirm="Delete &ldquo;{{ resume.title }}&rdquo;? This cannot be undone.">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ next_url }}">
+  <button class="{{ cls }}" type="submit"><i class="bi bi-trash me-2"></i>Delete</button>
+</form>
+{% endmacro %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="hero">
+  <div class="container py-5">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="badge rounded-pill text-bg-light border mb-3"><i class="bi bi-stars me-1"></i>Free &middot; No design skills needed</span>
+        <h1 class="display-5 fw-bold mb-3">Build a polished resume.<br><span class="text-gradient">Edit it. Download the PDF.</span></h1>
+        <p class="lead text-secondary mb-4">Fill in your details once, see a live A4 preview as you type, switch between five professional templates and export a clean, selectable-text PDF in one click.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}"><i class="bi bi-rocket-takeoff me-2"></i>Create my resume</a>
+          <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('auth.login') }}">Sign in</a>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="hero-card shadow-lg">
+          <div class="hero-card-bar"><span></span><span></span><span></span></div>
+          <div class="p-4">
+            <div class="fw-bold fs-4">Alex Morgan</div>
+            <div class="text-primary mb-3">Python Backend Developer</div>
+            <div class="skeleton w-100 mb-2"></div><div class="skeleton w-75 mb-4"></div>
+            <div class="fw-semibold small text-uppercase text-muted mb-2">Experience</div>
+            <div class="skeleton w-50 mb-2"></div><div class="skeleton w-100 mb-1"></div><div class="skeleton w-90 mb-4"></div>
+            <div class="fw-semibold small text-uppercase text-muted mb-2">Skills</div>
+            <div class="d-flex gap-2 flex-wrap"><span class="badge text-bg-primary">Python</span><span class="badge text-bg-primary">Flask</span><span class="badge text-bg-primary">SQL</span><span class="badge text-bg-primary">Docker</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="py-5 bg-white border-top border-bottom">
+  <div class="container">
+    <h2 class="text-center fw-bold mb-4">Everything you need</h2>
+    <div class="row g-4">
+      {% for icon, title, text in [
+        ('bi-pencil-square', 'Full editor', 'Personal info, summary, experience, education, skills, projects, certifications, languages, achievements and interests.'),
+        ('bi-eye', 'Live preview', 'See every change instantly on an A4 page, without refreshing.'),
+        ('bi-palette', '5 templates', 'Switch layouts at any time - your data stays the same.'),
+        ('bi-filetype-pdf', 'Real PDF export', 'Selectable text, A4 size, clean page breaks and a sensible filename.'),
+        ('bi-files', 'Multiple resumes', 'Create, duplicate, rename and delete resumes for different roles.'),
+        ('bi-shield-lock', 'Private by default', 'Only you can open your resumes. Passwords are hashed.') ] %}
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card h-100"><i class="bi {{ icon }}"></i><h5>{{ title }}</h5><p class="text-secondary mb-0">{{ text }}</p></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <h2 class="text-center fw-bold mb-4">Professional templates</h2>
+    <div class="row g-3 justify-content-center">
+      {% for key, t in templates.items() %}
+      <div class="col-6 col-md-4 col-lg">
+        <div class="card h-100 text-center border-0 shadow-sm"><div class="card-body">
+          <i class="bi {{ t.icon }} fs-1 text-primary"></i>
+          <h6 class="mt-2 mb-1">{{ t.name }}</h6><p class="small text-muted mb-0">{{ t.description }}</p>
+        </div></div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="text-center mt-4"><a class="btn btn-primary" href="{{ url_for('auth.register') }}">Start building - it's free</a></div>
+  </div>
+</section>
+<footer class="py-4 text-center text-muted small border-top bg-white">Editable PDF Resume Builder &middot; Flask &middot; WeasyPrint</footer>
+{% endblock %}

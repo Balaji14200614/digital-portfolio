@@ -1,0 +1,68 @@
+{% extends "resume_templates/_layout.html" %}
+{% from "resume_templates/_macros.html" import skill_lines, bullets, link_or_text %}
+{% set page_margin = '16mm 18mm' %}
+{% block style %}
+body { font-family: "Times New Roman", "Liberation Serif", Georgia, serif; font-size: 10.5pt; line-height: 1.38; color: #111; }
+header { text-align: center; margin-bottom: 5mm; }
+h1 { font-size: 25pt; margin: 0; font-weight: 700; letter-spacing: .5pt; }
+.jobtitle { font-size: 12.5pt; font-style: italic; color: #333; margin-top: 1mm; }
+.contact { font-size: 9.5pt; margin-top: 2.5mm; color: #222; }
+.contact .ci + .ci::before { content: "  \2022  "; }
+section { margin-top: 5mm; }
+h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: 1.4pt; border-bottom: 0.4mm solid #111; padding-bottom: 0.8mm; margin: 0 0 2.5mm; }
+.entry { margin-bottom: 3mm; }
+.entry.keep { break-inside: avoid; }
+.row { overflow: hidden; break-after: avoid; }
+.row .date { float: right; font-style: italic; margin-left: 4mm; }
+.sub { font-style: italic; color: #333; break-after: avoid; }
+ul { margin: 1mm 0 0 0; padding-left: 5mm; }
+li { margin-bottom: .7mm; }
+.skill-line { margin-bottom: .8mm; }
+.muted { color: #444; }
+{% endblock %}
+{% block body %}
+<header>
+  <h1>{{ r.personal.full_name or 'Your Name' }}</h1>
+  {% if r.personal.job_title %}<div class="jobtitle">{{ r.personal.job_title }}</div>{% endif %}
+  <div class="contact">{% for kind, text, href in r.personal|contacts %}<span class="ci">{{ link_or_text(text, href) }}</span>{% endfor %}</div>
+</header>
+
+{% if r.summary %}<section><h2>Professional Summary</h2><p>{{ r.summary|rich }}</p></section>{% endif %}
+
+{% if r.experience %}<section><h2>Work Experience</h2>
+  {% for e in r.experience %}
+  <div class="entry">
+    <div class="row"><span class="date">{{ e|date_range }}</span><strong>{{ e.role }}</strong>{% if e.role and e.company %}, {% endif %}{{ e.company }}</div>
+    {% if e.location %}<div class="sub">{{ e.location }}</div>{% endif %}
+    {{ bullets(e.responsibilities) }}
+  </div>
+  {% endfor %}</section>{% endif %}
+
+{% if r.education %}<section><h2>Education</h2>
+  {% for e in r.education %}
+  <div class="entry keep">
+    <div class="row"><span class="date">{{ e.graduation_year }}</span><strong>{{ e.institution }}</strong></div>
+    <div>{{ e.degree }}{% if e.degree and e.department %}, {% endif %}{{ e.department }}{% if e.grade %} <span class="muted">&mdash; {{ e.grade }}</span>{% endif %}</div>
+  </div>
+  {% endfor %}</section>{% endif %}
+
+{% if r.skills|any_skills %}<section><h2>Skills</h2>{{ skill_lines(r) }}</section>{% endif %}
+
+{% if r.projects %}<section><h2>Projects</h2>
+  {% for p in r.projects %}
+  <div class="entry">
+    <div class="row">{% if p.url %}<span class="date">{{ p.url|short_url }}</span>{% endif %}<strong>{{ link_or_text(p.title, p.url) }}</strong>{% if p.technologies %} <span class="muted">| {{ p.technologies }}</span>{% endif %}</div>
+    {{ bullets(p.description) }}
+  </div>
+  {% endfor %}</section>{% endif %}
+
+{% if r.certifications %}<section><h2>Certifications</h2>
+  {% for c in r.certifications %}<div class="entry keep" style="margin-bottom:1.2mm"><div class="row"><span class="date">{{ c.year }}</span><strong>{{ c.name }}</strong>{% if c.issuer %}, {{ c.issuer }}{% endif %}</div></div>{% endfor %}
+</section>{% endif %}
+
+{% if r.achievements %}<section><h2>Achievements</h2><ul>{% for a in r.achievements %}<li>{{ a.text }}</li>{% endfor %}</ul></section>{% endif %}
+
+{% if r.languages %}<section><h2>Languages</h2><p>{% for l in r.languages %}{{ l.name }}{% if l.proficiency %} ({{ l.proficiency }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p></section>{% endif %}
+
+{% if r.interests %}<section><h2>Interests</h2><p>{{ r.interests }}</p></section>{% endif %}
+{% endblock %}

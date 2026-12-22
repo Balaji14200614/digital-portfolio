@@ -1,0 +1,55 @@
+{% extends "resume_templates/_layout.html" %}
+{% from "resume_templates/_macros.html" import skill_lines %}
+{% set page_margin = '15mm 17mm' %}
+{% block style %}
+body { font-family: Arial, Helvetica, "Liberation Sans", sans-serif; font-size: 10pt; line-height: 1.4; color: #000; }
+h1 { font-size: 18pt; margin: 0 0 1mm; }
+.jobtitle { font-size: 11pt; font-weight: bold; }
+.contact { margin: 1.5mm 0 3mm; font-size: 9.5pt; }
+h2 { font-size: 10.5pt; text-transform: uppercase; margin: 4.5mm 0 1.8mm; padding-bottom: .6mm; border-bottom: 0.3mm solid #000; }
+.entry { margin-bottom: 2.6mm; }
+.entry.keep { break-inside: avoid; }
+.head { font-weight: bold; break-after: avoid; }
+.meta { break-after: avoid; }
+ul { margin: 1mm 0 0; padding-left: 5mm; }
+li { margin-bottom: .6mm; }
+.skill-line { margin-bottom: .8mm; }
+{% endblock %}
+{% block body %}
+<h1>{{ r.personal.full_name or 'Your Name' }}</h1>
+{% if r.personal.job_title %}<div class="jobtitle">{{ r.personal.job_title }}</div>{% endif %}
+<div class="contact">{% for kind, text, href in r.personal|contacts %}{{ text }}{% if not loop.last %} | {% endif %}{% endfor %}</div>
+
+{% if r.summary %}<h2>Summary</h2><p>{{ r.summary|plain }}</p>{% endif %}
+
+{% if r.skills|any_skills %}<h2>Skills</h2>{{ skill_lines(r) }}{% endif %}
+
+{% if r.experience %}<h2>Experience</h2>
+  {% for e in r.experience %}<div class="entry">
+    <div class="head">{{ e.role }}{% if e.role and e.company %}, {% endif %}{{ e.company }}{% if e.location %}, {{ e.location }}{% endif %}</div>
+    {% if e|date_range %}<div class="meta">{{ e|date_range }}</div>{% endif %}
+    {% set items = e.responsibilities|bullets %}{% if items %}<ul>{% for line in items %}<li>{{ line|plain }}</li>{% endfor %}</ul>{% endif %}
+  </div>{% endfor %}{% endif %}
+
+{% if r.projects %}<h2>Projects</h2>
+  {% for p in r.projects %}<div class="entry">
+    <div class="head">{{ p.title }}{% if p.technologies %} | {{ p.technologies }}{% endif %}</div>
+    {% if p.url %}<div class="meta">{{ p.url }}</div>{% endif %}
+    {% set items = p.description|bullets %}{% if items %}<ul>{% for line in items %}<li>{{ line|plain }}</li>{% endfor %}</ul>{% endif %}
+  </div>{% endfor %}{% endif %}
+
+{% if r.education %}<h2>Education</h2>
+  {% for e in r.education %}<div class="entry keep">
+    <div class="head">{{ e.institution }}</div>
+    <div>{{ e.degree }}{% if e.degree and e.department %}, {% endif %}{{ e.department }}{% if e.graduation_year %} | {{ e.graduation_year }}{% endif %}{% if e.grade %} | {{ e.grade }}{% endif %}</div>
+  </div>{% endfor %}{% endif %}
+
+{% if r.certifications %}<h2>Certifications</h2>
+  {% for c in r.certifications %}<div class="keep" style="margin-bottom:1mm">{{ c.name }}{% if c.issuer %}, {{ c.issuer }}{% endif %}{% if c.year %} ({{ c.year }}){% endif %}</div>{% endfor %}{% endif %}
+
+{% if r.achievements %}<h2>Achievements</h2><ul>{% for a in r.achievements %}<li>{{ a.text }}</li>{% endfor %}</ul>{% endif %}
+
+{% if r.languages %}<h2>Languages</h2><p>{% for l in r.languages %}{{ l.name }}{% if l.proficiency %} ({{ l.proficiency }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+
+{% if r.interests %}<h2>Interests</h2><p>{{ r.interests }}</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import action_forms, delete_form %}
+{% block title %}My resumes - ResumeBuilder{% endblock %}
+{% block content %}
+<main class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div><h1 class="h3 fw-bold mb-0">Resume manager</h1><p class="text-muted mb-0">{{ resumes|length }} resume{{ '' if resumes|length == 1 else 's' }}{{ ' matching your filters' if q or tpl }}</p></div>
+    <a class="btn btn-primary" href="{{ url_for('resumes.new') }}"><i class="bi bi-plus-lg me-1"></i>New resume</a>
+  </div>
+
+  <form class="row g-2 mb-3" method="get">
+    <div class="col-12 col-md"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search by title&hellip;" aria-label="Search by title"></div>
+    <div class="col-6 col-md-auto"><select class="form-select" name="template" aria-label="Filter by template">
+      <option value="">All templates</option>
+      {% for key, t in templates.items() %}<option value="{{ key }}" {{ 'selected' if tpl == key }}>{{ t.name }}</option>{% endfor %}
+    </select></div>
+    <div class="col-6 col-md-auto"><select class="form-select" name="sort" aria-label="Sort">
+      <option value="updated" {{ 'selected' if sort == 'updated' }}>Recently modified</option>
+      <option value="created" {{ 'selected' if sort == 'created' }}>Recently created</option>
+      <option value="title" {{ 'selected' if sort == 'title' }}>Title (A-Z)</option>
+    </select></div>
+    <div class="col-12 col-md-auto d-flex gap-2"><button class="btn btn-outline-primary flex-fill" type="submit"><i class="bi bi-funnel me-1"></i>Apply</button>
+      {% if q or tpl or sort != 'updated' %}<a class="btn btn-light" href="{{ url_for('resumes.manage') }}">Reset</a>{% endif %}</div>
+  </form>
+
+  {% if resumes %}
+  <div class="card"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th>Title</th><th>Template</th><th class="d-none d-md-table-cell">Created</th><th>Modified</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for r in resumes %}
+        <tr>
+          <td class="fw-semibold"><a class="text-decoration-none" href="{{ url_for('resumes.edit', resume_id=r.id) }}">{{ r.title }}</a></td>
+          <td><span class="badge text-bg-light border">{{ templates[r.template].name if r.template in templates else r.template }}</span></td>
+          <td class="d-none d-md-table-cell small text-muted">{{ r.created_at|dt }}</td>
+          <td class="small text-muted">{{ r.updated_at|dt }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-primary" href="{{ url_for('resumes.edit', resume_id=r.id) }}" title="Edit"><i class="bi bi-pencil-square"></i></a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('resumes.preview', resume_id=r.id) }}" title="Preview"><i class="bi bi-eye"></i></a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('resumes.download_pdf', resume_id=r.id) }}" data-loading-link="Generating PDF&hellip;" title="Download PDF"><i class="bi bi-download"></i></a>
+            <div class="dropdown d-inline-block">
+              <button class="btn btn-sm btn-light" data-bs-toggle="dropdown" aria-label="More actions"><i class="bi bi-three-dots-vertical"></i></button>
+              <ul class="dropdown-menu dropdown-menu-end text-start">
+                <li><a class="dropdown-item" href="{{ url_for('resumes.choose_template', resume_id=r.id) }}"><i class="bi bi-palette me-2"></i>Change template</a></li>
+                <li><button class="dropdown-item" type="button" data-rename-url="{{ url_for('resumes.rename', resume_id=r.id) }}" data-rename-title="{{ r.title }}"><i class="bi bi-input-cursor-text me-2"></i>Rename</button></li>
+                <li>{{ action_forms(r, '/resumes') }}</li>
+                <li><hr class="dropdown-divider"></li>
+                <li>{{ delete_form(r, '/resumes') }}</li>
+              </ul>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+  <div class="empty-state text-center"><i class="bi bi-search"></i><h2 class="h5 mt-3">No resumes found</h2>
+    <p class="text-muted">{{ 'Try different filters.' if q or tpl else 'Create your first resume to get started.' }}</p>
+    <a class="btn btn-primary" href="{{ url_for('resumes.new') }}">Create resume</a></div>
+  {% endif %}
+</main>
+
+<div class="modal fade" id="renameModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="post" id="renameForm" data-loading="Saving&hellip;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="modal-header"><h5 class="modal-title">Rename resume</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body"><label class="form-label" for="renameTitle">Title</label><input class="form-control" id="renameTitle" name="title" maxlength="150" required></div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>
+  </form></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var modalEl = document.getElementById('renameModal');
+    var modal = new bootstrap.Modal(modalEl);
+    document.querySelectorAll('[data-rename-url]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.getElementById('renameForm').action = btn.dataset.renameUrl;
+        document.getElementById('renameTitle').value = btn.dataset.renameTitle;
+        modal.show();
+        setTimeout(function () { document.getElementById('renameTitle').select(); }, 300);
+      });
+    });
+  })();
+</script>
+{% endblock %}

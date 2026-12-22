@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import action_forms, delete_form %}
+{% block title %}Dashboard - ResumeBuilder{% endblock %}
+{% block content %}
+<main class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-0">Hello, {{ current_user.name.split()[0] }} &#128075;</h1>
+      <p class="text-muted mb-0">Manage and export your resumes.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('resumes.new') }}"><i class="bi bi-plus-lg me-1"></i>Create resume</a>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="stat-card"><i class="bi bi-files"></i><div><div class="stat-value" id="statTotal">{{ total }}</div><div class="stat-label">Total resumes</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><i class="bi bi-clock-history"></i><div><div class="stat-value fs-6">{{ last_updated|dt if last_updated else '&mdash;'|safe }}</div><div class="stat-label">Last updated</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><i class="bi bi-palette"></i><div><div class="stat-value">{{ templates|length }}</div><div class="stat-label">Templates available</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><i class="bi bi-filetype-pdf"></i><div><div class="stat-value">PDF</div><div class="stat-label">A4, selectable text</div></div></div></div>
+  </div>
+
+  {% if resumes %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Your resumes</h2>
+    <a href="{{ url_for('resumes.manage') }}" class="small">Open resume manager <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-3">
+    {% for r in resumes %}
+    <div class="col-md-6 col-xl-4">
+      <div class="card resume-card h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start">
+            <div class="min-w-0">
+              <h3 class="h6 fw-bold mb-1 text-truncate" title="{{ r.title }}">{{ r.title }}</h3>
+              <span class="badge text-bg-light border"><i class="bi {{ templates[r.template].icon if r.template in templates else 'bi-file-earmark' }} me-1"></i>{{ templates[r.template].name if r.template in templates else r.template }}</span>
+            </div>
+            <div class="dropdown">
+              <button class="btn btn-sm btn-light" data-bs-toggle="dropdown" aria-label="More actions"><i class="bi bi-three-dots-vertical"></i></button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{{ url_for('resumes.choose_template', resume_id=r.id) }}"><i class="bi bi-palette me-2"></i>Change template</a></li>
+                <li>{{ action_forms(r, '/dashboard') }}</li>
+                <li><hr class="dropdown-divider"></li>
+                <li>{{ delete_form(r, '/dashboard') }}</li>
+              </ul>
+            </div>
+          </div>
+          <dl class="resume-dates small text-muted mt-3 mb-0">
+            <dt>Created</dt><dd>{{ r.created_at|dt }}</dd>
+            <dt>Modified</dt><dd>{{ r.updated_at|dt }}</dd>
+          </dl>
+        </div>
+        <div class="card-footer bg-transparent d-flex gap-2">
+          <a class="btn btn-primary btn-sm flex-fill" href="{{ url_for('resumes.edit', resume_id=r.id) }}"><i class="bi bi-pencil-square me-1"></i>Edit</a>
+          <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('resumes.preview', resume_id=r.id) }}" title="Preview"><i class="bi bi-eye"></i></a>
+          <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('resumes.download_pdf', resume_id=r.id) }}" data-loading-link="Generating PDF&hellip;" title="Download PDF"><i class="bi bi-download"></i></a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state text-center">
+    <i class="bi bi-file-earmark-plus"></i>
+    <h2 class="h5 mt-3">You don't have any resumes yet</h2>
+    <p class="text-muted">Create your first resume - you can start from scratch or with sample content.</p>
+    <a class="btn btn-primary" href="{{ url_for('resumes.new') }}">Create my first resume</a>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}

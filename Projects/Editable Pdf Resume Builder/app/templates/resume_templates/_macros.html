@@ -1,0 +1,17 @@
+{# Shared helpers for resume templates #}
+{% macro skill_lines(r, strong_tag="strong") -%}
+{%- for key, label in SKILL_CATEGORIES -%}
+  {%- if r.skills[key] -%}
+  <div class="skill-line"><{{ strong_tag }}>{{ label }}:</{{ strong_tag }}> {{ r.skills[key]|join(', ') }}</div>
+  {%- endif -%}
+{%- endfor -%}
+{%- endmacro %}
+
+{% macro bullets(text) -%}
+{%- set items = text|bullets -%}
+{%- if items -%}<ul>{% for line in items %}<li>{{ line|rich }}</li>{% endfor %}</ul>{%- endif -%}
+{%- endmacro %}
+
+{% macro link_or_text(text, href) -%}
+{%- if href -%}<a href="{{ href }}">{{ text }}</a>{%- else -%}{{ text }}{%- endif -%}
+{%- endmacro %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Choose template - {{ resume.title }}{% endblock %}
+{% block content %}
+<main class="container py-4 py-lg-5">
+  <a class="small text-decoration-none" href="{{ url_for('resumes.edit', resume_id=resume.id) }}"><i class="bi bi-arrow-left"></i> Back to editor</a>
+  <h1 class="h3 fw-bold mt-2 mb-1">Choose a template</h1>
+  <p class="text-muted">Every template uses the same saved data from <strong>{{ resume.title }}</strong>. Thumbnails below show your real content.</p>
+  <div class="row g-4">
+    {% for key, t in templates.items() %}
+    <div class="col-md-6 col-xl-4">
+      <div class="card template-card h-100 {{ 'selected' if resume.template == key }}">
+        <div class="thumb-wrap"><iframe class="thumb-frame" src="{{ url_for('resumes.render_html', resume_id=resume.id, template=key) }}" title="{{ t.name }} thumbnail" loading="lazy" tabindex="-1" sandbox="allow-same-origin"></iframe></div>
+        <div class="card-body">
+          <h2 class="h6 fw-bold">{{ t.name }} {% if resume.template == key %}<span class="badge text-bg-success ms-1">Current</span>{% endif %}</h2>
+          <p class="small text-muted">{{ t.description }}</p>
+          <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('resumes.preview', resume_id=resume.id, template=key) }}"><i class="bi bi-eye me-1"></i>Preview</a>
+            <form method="post" class="flex-fill" data-loading="Applying template&hellip;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="template" value="{{ key }}">
+              <button class="btn btn-primary btn-sm w-100" type="submit" {{ 'disabled' if resume.template == key }}><i class="bi bi-check2 me-1"></i>{{ 'In use' if resume.template == key else 'Use this template' }}</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/thumbs.js') }}"></script>
+{% endblock %}

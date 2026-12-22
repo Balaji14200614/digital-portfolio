@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Edit - {{ resume.title }}{% endblock %}
+{% block body_class %}editor-page{% endblock %}
+{% block content %}
+<div id="editor" data-id="{{ resume.id }}"
+     data-save-url="{{ url_for('api.update', resume_id=resume.id) }}"
+     data-preview-url="{{ url_for('api.live_preview', resume_id=resume.id) }}">
+
+  <div class="editor-toolbar">
+    <a class="btn btn-light btn-sm" href="{{ url_for('main.dashboard') }}" data-save-first title="Back to dashboard"><i class="bi bi-arrow-left"></i></a>
+    <input class="form-control form-control-sm toolbar-title" data-path="title" maxlength="150" aria-label="Resume title" placeholder="Resume title">
+    <select class="form-select form-select-sm toolbar-template" data-path="template" aria-label="Template">
+      {% for key, t in templates.items() %}<option value="{{ key }}">{{ t.name }}</option>{% endfor %}
+    </select>
+    <span class="save-status text-muted small" id="saveStatus" aria-live="polite">Loaded</span>
+    <div class="ms-auto d-flex gap-2 align-items-center">
+      <a class="btn btn-outline-secondary btn-sm d-none d-md-inline-flex" data-save-first href="{{ url_for('resumes.choose_template', resume_id=resume.id) }}"><i class="bi bi-grid me-1"></i>Templates</a>
+      <a class="btn btn-outline-secondary btn-sm d-none d-md-inline-flex" data-save-first href="{{ url_for('resumes.preview', resume_id=resume.id) }}"><i class="bi bi-arrows-fullscreen me-1"></i>Full preview</a>
+      <a class="btn btn-outline-primary btn-sm" data-save-first data-loading-link="Generating PDF&hellip;" href="{{ url_for('resumes.download_pdf', resume_id=resume.id) }}"><i class="bi bi-download me-1"></i><span class="d-none d-sm-inline">PDF</span></a>
+      <button class="btn btn-primary btn-sm" id="saveBtn" type="button"><i class="bi bi-save me-1"></i>Save</button>
+    </div>
+  </div>
+
+  <div class="editor-tabs d-lg-none">
+    <button type="button" class="btn btn-sm btn-primary" data-pane="form">Edit</button>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-pane="preview">Preview</button>
+  </div>
+
+  <div class="editor-body show-form" id="editorBody">
+    <nav class="section-nav" id="sectionNav" aria-label="Resume sections">
+      {% for id, icon, label in [('sec-personal','bi-person','Personal'),('sec-summary','bi-card-text','Summary'),('sec-experience','bi-briefcase','Experience'),('sec-education','bi-mortarboard','Education'),('sec-skills','bi-tools','Skills'),('sec-projects','bi-kanban','Projects'),('sec-certifications','bi-award','Certifications'),('sec-languages','bi-translate','Languages'),('sec-achievements','bi-trophy','Achievements'),('sec-interests','bi-heart','Interests')] %}
+      <a href="#{{ id }}" data-target="{{ id }}"><i class="bi {{ icon }}"></i><span>{{ label }}</span></a>
+      {% endfor %}
+    </nav>
+
+    <div class="form-pane" id="formPane">
+      <div class="alert alert-danger d-none" id="errorBox" role="alert"></div>
+
+      <section id="sec-personal" class="editor-section">
+        <h2><i class="bi bi-person"></i> Personal information</h2>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Full name *</label><input class="form-control" data-path="personal.full_name" maxlength="120" autocomplete="name"></div>
+          <div class="col-md-6"><label class="form-label">Job title</label><input class="form-control" data-path="personal.job_title" maxlength="120" placeholder="e.g. Python Backend Developer"></div>
+          <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" type="email" data-path="personal.email" maxlength="255" autocomplete="email"></div>
+          <div class="col-md-6"><label class="form-label">Phone</label><input class="form-control" type="tel" data-path="personal.phone" maxlength="40" autocomplete="tel"></div>
+          <div class="col-md-12"><label class="form-label">Location</label><input class="form-control" data-path="personal.location" maxlength="120" placeholder="City, Country"></div>
+          <div class="col-md-4"><label class="form-label">LinkedIn</label><input class="form-control" data-path="personal.linkedin" maxlength="255" placeholder="linkedin.com/in/you"></div>
+          <div class="col-md-4"><label class="form-label">GitHub</label><input class="form-control" data-path="personal.github" maxlength="255" placeholder="github.com/you"></div>
+          <div class="col-md-4"><label class="form-label">Portfolio</label><input class="form-control" data-path="personal.portfolio" maxlength="255" placeholder="yoursite.dev"></div>
+        </div>
+      </section>
+
+      <section id="sec-summary" class="editor-section">
+        <h2><i class="bi bi-card-text"></i> Professional summary</h2>
+        <div class="btn-toolbar gap-1 mb-2" role="toolbar" aria-label="Text formatting">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-format="bold" title="Bold (wraps selection in **)"><i class="bi bi-type-bold"></i></button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-format="italic" title="Italic (wraps selection in *)"><i class="bi bi-type-italic"></i></button>
+          <span class="small text-muted align-self-center ms-2">Select text, then click Bold / Italic. Use Enter for a new line.</span>
+        </div>
+        <textarea class="form-control" id="summaryInput" data-path="summary" rows="5" maxlength="1200" placeholder="2-4 sentences about who you are and what you offer."></textarea>
+        <div class="d-flex justify-content-between small mt-1"><span class="text-muted">Maximum 1000 characters</span><span id="summaryCount" class="text-muted">0 / 1000</span></div>
+      </section>
+
+      <section id="sec-experience" class="editor-section">
+        <h2><i class="bi bi-briefcase"></i> Work experience</h2>
+        <div class="entries" data-section="experience"></div>
+        <button class="btn btn-outline-primary btn-sm add-entry" type="button" data-add="experience"><i class="bi bi-plus-lg me-1"></i>Add experience</button>
+      </section>
+
+      <section id="sec-education" class="editor-section">
+        <h2><i class="bi bi-mortarboard"></i> Education</h2>
+        <div class="entries" data-section="education"></div>
+        <button class="btn btn-outline-primary btn-sm add-entry" type="button" data-add="education"><i class="bi bi-plus-lg me-1"></i>Add education</button>
+      </section>
+
+      <section id="sec-skills" class="editor-section">
+        <h2><i class="bi bi-tools"></i> Skills</h2>
+        <p class="small text-muted">Separate skills with commas.</p>
+        <div class="row g-3">
+          {% for key, label in skill_categories %}
+          <div class="col-md-6"><label class="form-label">{{ label }}</label><input class="form-control" data-path="skills.{{ key }}" data-type="csv" placeholder="e.g. skill one, skill two"></div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section id="sec-projects" class="editor-section">
+        <h2><i class="bi bi-kanban"></i> Projects</h2>
+        <div class="entries" data-section="projects"></div>
+        <button class="btn btn-outline-primary btn-sm add-entry" type="button" data-add="projects"><i class="bi bi-plus-lg me-1"></i>Add project</button>
+      </section>
+
+      <section id="sec-certifications" class="editor-section">
+        <h2><i class="bi bi-award"></i> Certifications</h2>
+        <div class="entries" data-section="certifications"></div>
+        <button class="btn btn-outline-primary btn-sm add-entry" type="button" data-add="certifications"><i class="bi bi-plus-lg me-1"></i>Add certification</button>
+      </section>
+
+      <section id="sec-languages" class="editor-section">
+        <h2><i class="bi bi-translate"></i> Languages</h2>
+        <div class="entries" data-section="languages"></div>
+        <button class="btn btn-outline-primary btn-sm add-entry" type="button" data-add="languages"><i class="bi bi-plus-lg me-1"></i>Add language</button>
+      </section>
+
+      <section id="sec-achievements" class="editor-section">
+        <h2><i class="bi bi-trophy"></i> Achievements</h2>
+        <div class="entries" data-section="achievements"></div>
+        <button class="btn btn-outline-primary btn-sm add-entry" type="button" data-add="achievements"><i class="bi bi-plus-lg me-1"></i>Add achievement</button>
+      </section>
+
+      <section id="sec-interests" class="editor-section">
+        <h2><i class="bi bi-heart"></i> Interests</h2>
+        <input class="form-control" data-path="interests" maxlength="500" placeholder="Comma-separated, e.g. open source, chess, hiking">
+      </section>
+      <div class="py-4 text-center text-muted small">Changes autosave a few seconds after you stop typing. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save now.</div>
+    </div>
+
+    <div class="preview-pane" id="previewPane">
+      <div class="preview-head"><span class="small fw-semibold"><i class="bi bi-eye me-1"></i>Live preview <span class="text-muted fw-normal">(A4)</span></span>
+        <span class="small text-muted" id="previewStatus"></span></div>
+      <div class="preview-stage" id="previewStage"><div class="preview-fit" id="previewFit"><iframe id="previewFrame" title="Live resume preview" sandbox="allow-same-origin"></iframe></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Entry templates (cloned by editor.js) -->
+<template id="tpl-experience"><div class="entry">
+  <div class="entry-head"><span class="entry-title">Experience</span><span class="entry-actions">
+    <button type="button" class="btn btn-sm btn-light" data-act="up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+    <button type="button" class="btn btn-sm btn-light" data-act="down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-act="remove" aria-label="Remove"><i class="bi bi-trash"></i></button></span></div>
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label">Company</label><input class="form-control" data-field="company" maxlength="150"></div>
+    <div class="col-md-6"><label class="form-label">Job role</label><input class="form-control" data-field="role" maxlength="150"></div>
+    <div class="col-md-4"><label class="form-label">Location</label><input class="form-control" data-field="location" maxlength="120"></div>
+    <div class="col-md-4"><label class="form-label">Start date</label><input class="form-control" type="month" data-field="start_date"></div>
+    <div class="col-md-4"><label class="form-label">End date</label><input class="form-control" type="month" data-field="end_date">
+      <div class="form-check mt-1"><input class="form-check-input" type="checkbox" data-field="is_current"><label class="form-check-label small">I currently work here</label></div></div>
+    <div class="col-12"><label class="form-label">Responsibilities &amp; achievements <span class="text-muted small">(one bullet per line)</span></label><textarea class="form-control" rows="4" data-field="responsibilities" maxlength="3000"></textarea></div>
+  </div></div></template>
+
+<template id="tpl-education"><div class="entry">
+  <div class="entry-head"><span class="entry-title">Education</span><span class="entry-actions">
+    <button type="button" class="btn btn-sm btn-light" data-act="up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+    <button type="button" class="btn btn-sm btn-light" data-act="down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-act="remove" aria-label="Remove"><i class="bi bi-trash"></i></button></span></div>
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label">Institution</label><input class="form-control" data-field="institution" maxlength="150"></div>
+    <div class="col-md-6"><label class="form-label">Degree</label><input class="form-control" data-field="degree" maxlength="150"></div>
+    <div class="col-md-6"><label class="form-label">Department</label><input class="form-control" data-field="department" maxlength="150"></div>
+    <div class="col-md-3"><label class="form-label">Graduation year</label><input class="form-control" data-field="graduation_year" inputmode="numeric" maxlength="4" placeholder="2024"></div>
+    <div class="col-md-3"><label class="form-label">CGPA / %</label><input class="form-control" data-field="grade" maxlength="40" placeholder="8.7 CGPA"></div>
+  </div></div></template>
+
+<template id="tpl-projects"><div class="entry">
+  <div class="entry-head"><span class="entry-title">Project</span><span class="entry-actions">
+    <button type="button" class="btn btn-sm btn-light" data-act="up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+    <button type="button" class="btn btn-sm btn-light" data-act="down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-act="remove" aria-label="Remove"><i class="bi bi-trash"></i></button></span></div>
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label">Project title</label><input class="form-control" data-field="title" maxlength="150"></div>
+    <div class="col-md-6"><label class="form-label">Project URL</label><input class="form-control" data-field="url" maxlength="255" placeholder="github.com/you/project"></div>
+    <div class="col-12"><label class="form-label">Technologies</label><input class="form-control" data-field="technologies" maxlength="300" placeholder="Python, Flask, PostgreSQL"></div>
+    <div class="col-12"><label class="form-label">Description <span class="text-muted small">(one bullet per line)</span></label><textarea class="form-control" rows="3" data-field="description" maxlength="2000"></textarea></div>
+  </div></div></template>
+
+<template id="tpl-certifications"><div class="entry">
+  <div class="entry-head"><span class="entry-title">Certification</span><span class="entry-actions">
+    <button type="button" class="btn btn-sm btn-light" data-act="up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+    <button type="button" class="btn btn-sm btn-light" data-act="down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-act="remove" aria-label="Remove"><i class="bi bi-trash"></i></button></span></div>
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label">Name</label><input class="form-control" data-field="name" maxlength="150"></div>
+    <div class="col-md-4"><label class="form-label">Issuer</label><input class="form-control" data-field="issuer" maxlength="150"></div>
+    <div class="col-md-2"><label class="form-label">Year</label><input class="form-control" data-field="year" inputmode="numeric" maxlength="4"></div>
+  </div></div></template>
+
+<template id="tpl-languages"><div class="entry">
+  <div class="entry-head"><span class="entry-title">Language</span><span class="entry-actions">
+    <button type="button" class="btn btn-sm btn-light" data-act="up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+    <button type="button" class="btn btn-sm btn-light" data-act="down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-act="remove" aria-label="Remove"><i class="bi bi-trash"></i></button></span></div>
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label">Language</label><input class="form-control" data-field="name" maxlength="60"></div>
+    <div class="col-md-6"><label class="form-label">Proficiency</label><select class="form-select" data-field="proficiency"><option value="">-</option>{% for p in proficiency_levels %}<option>{{ p }}</option>{% endfor %}</select></div>
+  </div></div></template>
+
+<template id="tpl-achievements"><div class="entry">
+  <div class="entry-head"><span class="entry-title">Achievement</span><span class="entry-actions">
+    <button type="button" class="btn btn-sm btn-light" data-act="up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+    <button type="button" class="btn btn-sm btn-light" data-act="down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-act="remove" aria-label="Remove"><i class="bi bi-trash"></i></button></span></div>
+  <input class="form-control" data-field="text" maxlength="300" placeholder="e.g. Won the 2024 company hackathon"></div></template>
+
+<script type="application/json" id="resume-data">{{ data|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/editor.js') }}"></script>{% endblock %}
